@@ -7,11 +7,24 @@ updates:
     groups:
       dev-tools:
         patterns: ['*']
+    ignore:
+      # Must match the oldest VS Code and Node this extension supports (engines.vscode ^1.90.0, Node 20 in that VS Code).
+      # Change these by hand together with "engines" in package.json.
+      - dependency-name: '@types/vscode'
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # typescript-eslint does not support TypeScript 7 yet.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     labels: [dependencies]
     assignees: [benpaddlejones]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # One pull request, so github/codeql-action init and analyze always move together.
+      actions:
+        patterns: ['*']
     labels: [dependencies]
     assignees: [benpaddlejones]
