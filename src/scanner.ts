@@ -3,20 +3,62 @@ import type { Listener, ProcessInfo, Snapshot } from './types';
 
 /** The few file operations the scanner needs, so tests can supply saved /proc samples. */
 export interface ProcFs {
+  /**
+   * Reads a text file.
+   *
+   * @param path The file to read.
+   * @return The contents of the file.
+   */
   readFile(path: string): Promise<string>;
+  /**
+   * Lists the names in a directory.
+   *
+   * @param path The directory to list.
+   * @return The names of its entries.
+   */
   readdir(path: string): Promise<string[]>;
+  /**
+   * Reads the target of a symbolic link.
+   *
+   * @param path The link to read.
+   * @return The target of the link.
+   */
   readlink(path: string): Promise<string>;
 }
 
 export const nodeProcFs: ProcFs = {
+  /**
+   * Reads a file from disk as UTF-8.
+   *
+   * @param path The file to read.
+   * @return The contents of the file.
+   */
   readFile: (path) => fsp.readFile(path, 'utf8'),
+  /**
+   * Lists a directory on disk.
+   *
+   * @param path The directory to list.
+   * @return The names of its entries.
+   */
   readdir: (path) => fsp.readdir(path),
+  /**
+   * Reads a symbolic link on disk.
+   *
+   * @param path The link to read.
+   * @return The target of the link.
+   */
   readlink: (path) => fsp.readlink(path),
 };
 
 const TCP_LISTEN = '0A';
 
-/** Parses /proc/net/tcp or /proc/net/tcp6 and returns only sockets in the LISTEN state. */
+/**
+ * Parses /proc/net/tcp or /proc/net/tcp6 and keeps only sockets in the LISTEN state.
+ *
+ * @param text The contents of the file.
+ * @param family The IP version of the file: 4 for tcp, 6 for tcp6.
+ * @return The listening sockets, without their owners.
+ */
 export function parseProcNetTcp(text: string, family: 4 | 6): Omit<Listener, 'pids'>[] {
   const result: Omit<Listener, 'pids'>[] = [];
   const lines = text.split('\n');
@@ -36,7 +78,13 @@ export function parseProcNetTcp(text: string, family: 4 | 6): Omit<Listener, 'pi
   return result;
 }
 
-/** Decodes the kernel's hex address (32-bit words in host byte order, little-endian on x86/arm). */
+/**
+ * Decodes the kernel's hex address: 32-bit words in host byte order, little-endian on x86 and arm.
+ *
+ * @param hex The address as written in /proc/net/tcp.
+ * @param family The IP version of the address.
+ * @return The address in dotted or colon form.
+ */
 export function decodeAddress(hex: string, family: 4 | 6): string {
   const bytes: number[] = [];
   for (let w = 0; w < hex.length; w += 8) {
@@ -62,7 +110,12 @@ export function decodeAddress(hex: string, family: 4 | 6): string {
   return full;
 }
 
-/** Parses /proc/<pid>/stat. The command name may itself contain spaces and parentheses. */
+/**
+ * Parses /proc/<pid>/stat. The command name may itself contain spaces and parentheses.
+ *
+ * @param text The contents of the file.
+ * @return The ID, name, state, parent and start time, or undefined when the text is malformed.
+ */
 export function parseStat(text: string): Pick<ProcessInfo, 'pid' | 'comm' | 'state' | 'ppid' | 'startTime'> | undefined {
   const open = text.indexOf('(');
   const close = text.lastIndexOf(')');
@@ -82,12 +135,23 @@ export function parseStat(text: string): Pick<ProcessInfo, 'pid' | 'comm' | 'sta
   return { pid, comm, state, ppid, startTime };
 }
 
-/** Returns the real UID from /proc/<pid>/status, or -1. */
+/**
+ * Reads the real user ID from /proc/<pid>/status.
+ *
+ * @param text The contents of the file.
+ * @return The user ID, or -1 when it is missing.
+ */
 export function parseStatusUid(text: string): number {
   const match = /^Uid:\s+(\d+)/m.exec(text);
   return match ? parseInt(match[1], 10) : -1;
 }
 
+/**
+ * Splits /proc/<pid>/cmdline into its arguments.
+ *
+ * @param text The contents of the file, separated by NUL characters.
+ * @return The arguments, without the empty one after the final NUL.
+ */
 export function parseCmdline(text: string): string[] {
   const args = text.split('\0');
   while (args.length > 0 && args[args.length - 1] === '') {
@@ -96,7 +160,13 @@ export function parseCmdline(text: string): string[] {
   return args;
 }
 
-/** Reads one process, or undefined if it no longer exists. */
+/**
+ * Reads one process.
+ *
+ * @param pid The process to read.
+ * @param fs Where to read /proc from; the real one by default.
+ * @return The process, or undefined when it no longer exists.
+ */
 export async function readProcess(pid: number, fs: ProcFs = nodeProcFs): Promise<ProcessInfo | undefined> {
   let stat;
   try {
@@ -116,7 +186,14 @@ export async function readProcess(pid: number, fs: ProcFs = nodeProcFs): Promise
 
 const SOCKET_LINK = /^socket:\[(\d+)\]$/;
 
-/** Reads every process and every listening TCP socket from /proc. */
+/**
+ * Reads every process and every listening TCP socket from /proc.
+ *
+ * Sockets whose owner cannot be seen, such as another user's, are returned with no owners.
+ *
+ * @param fs Where to read /proc from; the real one by default.
+ * @return The processes and listeners at this moment.
+ */
 export async function scan(fs: ProcFs = nodeProcFs): Promise<Snapshot> {
   const [tcp4, tcp6, entries] = await Promise.all([
     fs.readFile('/proc/net/tcp').catch(() => ''),

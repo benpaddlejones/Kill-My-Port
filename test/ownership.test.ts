@@ -10,6 +10,11 @@ before(async () => {
   snapshot = await scan(fakeProcFs(loadFixture('codespace')));
 });
 
+/**
+ * Indexes the fixture's terminals by process ID.
+ *
+ * @return The terminals, keyed by process ID.
+ */
 const terminalsByPid = () => new Map(fixtureTerminals.map((t) => [t.pid, t]));
 
 describe('findAppRoot', () => {

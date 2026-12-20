@@ -10,10 +10,21 @@ export class AppsTreeProvider implements vscode.TreeDataProvider<Node>, vscode.D
   readonly onDidChangeTreeData = this.changeEmitter.event;
   private readonly subscription: vscode.Disposable;
 
+  /**
+   * Creates the provider and refreshes the tree whenever the model changes.
+   *
+   * @param model The model that holds the running apps.
+   */
   constructor(private readonly model: AppsModel) {
     this.subscription = model.onDidChange(() => this.changeEmitter.fire(undefined));
   }
 
+  /**
+   * Returns the rows under a node, or the top-level rows when no node is given.
+   *
+   * @param element The parent node, or undefined for the root.
+   * @return The child nodes; empty when there is nothing to show, so the welcome view appears.
+   */
   getChildren(element?: Node): Node[] {
     if (element?.kind === 'unlinked') {
       return element.entries.map((entry) => ({ kind: 'app', entry }));
@@ -31,6 +42,12 @@ export class AppsTreeProvider implements vscode.TreeDataProvider<Node>, vscode.D
     return nodes;
   }
 
+  /**
+   * Turns a node into the row that VS Code draws.
+   *
+   * @param node The node to draw.
+   * @return The label, icon, tooltip and context menu flags for the node.
+   */
   getTreeItem(node: Node): vscode.TreeItem {
     if (node.kind === 'unlinked') {
       const item = new vscode.TreeItem('Not linked to a terminal', vscode.TreeItemCollapsibleState.Collapsed);
@@ -43,12 +60,23 @@ export class AppsTreeProvider implements vscode.TreeDataProvider<Node>, vscode.D
     return appItem(node.entry);
   }
 
+  /**
+   * Stops listening to the model and releases the change event emitter.
+   */
   dispose(): void {
     this.subscription.dispose();
     this.changeEmitter.dispose();
   }
 }
 
+/**
+ * Builds the row for one app.
+ *
+ * The context value lists flags (`canStop`, `hasTerminal`, `hasPort`) that decide which buttons and menu entries appear.
+ *
+ * @param entry The app and whether it may be stopped.
+ * @return The tree item for the app.
+ */
 function appItem(entry: AppEntry): vscode.TreeItem {
   const { app, verdict } = entry;
   const ports = app.ports.map((p) => `:${p}`).join(' ');

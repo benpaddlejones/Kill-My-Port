@@ -92,6 +92,8 @@ npm run compile   # type-check, lint and bundle
 npm run package   # build kill-my-port-<version>.vsix
 ```
 
+Every function needs a doc comment in [Google's TypeScript style](https://google.github.io/styleguide/tsguide.html#jsdoc): a description, then `@param name Description.` for each parameter and `@return Description.` when it returns a value, with no types because TypeScript has them. `npm run lint` enforces this.
+
 Press <kbd>F5</kbd> to open an Extension Development Host. The safety logic lives in `src/scanner.ts`, `src/ownership.ts`, `src/safety.ts` and `src/stopper.ts`, which do not import `vscode` and are tested with Node's built-in test runner.
 
 To release: update `version` in `package.json` and `CHANGELOG.md`, run `npm run package`, then upload the `.vsix` at [marketplace.visualstudio.com/manage/publishers/benpaddlejones](https://marketplace.visualstudio.com/manage/publishers/benpaddlejones). CI also builds the `.vsix` on every push to `main`; download it from the run's artifacts.

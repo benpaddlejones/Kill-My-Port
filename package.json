@@ -256,6 +256,7 @@
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
+    "eslint-plugin-jsdoc": "^65.9.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0"
   },

@@ -10,12 +10,31 @@ before(async () => {
   snapshot = await scan(fakeProcFs(loadFixture('codespace')));
 });
 
+/**
+ * Builds a safety context for the fixture's codespace.
+ *
+ * @param overrides Fields to change from the defaults.
+ * @return The safety context.
+ */
 function ctx(overrides: Partial<SafetyContext> = {}): SafetyContext {
   return { snapshot, terminals: fixtureTerminals, selfPid: fixtureSelfPid, uid: fixtureUid, protectedPorts: [], ...overrides };
 }
 
+/**
+ * Reads a process's identity from the fixture.
+ *
+ * @param pid The process to look up.
+ * @return The process ID and its start time.
+ */
 const identity = (pid: number) => ({ pid, startTime: snapshot.processes.get(pid)?.startTime ?? '0' });
 
+/**
+ * Asserts that an app is refused for a reason that matches a pattern.
+ *
+ * @param pid The app root to check.
+ * @param pattern What the reason must match.
+ * @param c The safety context to check with.
+ */
 function refusedWith(pid: number, pattern: RegExp, c = ctx()) {
   const verdict = checkApp(identity(pid), c);
   assert.equal(verdict.allowed, false, `process ${pid} should be refused`);

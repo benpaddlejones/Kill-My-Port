@@ -9,6 +9,11 @@ const VIEW_ID = 'killMyPort.apps';
 /** While the panel is hidden, refresh this many times less often (the status bar still needs a count). */
 const HIDDEN_SLOWDOWN = 5;
 
+/**
+ * Starts the extension: registers the panel, commands and status bar, and begins refreshing.
+ *
+ * @param context The extension context; everything created here is disposed with it.
+ */
 export function activate(context: vscode.ExtensionContext): void {
   const log = vscode.window.createOutputChannel('Kill My Port', { log: true });
   context.subscriptions.push(log);
@@ -31,9 +36,21 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
 
+  /**
+   * Tells the user that this platform is not supported.
+   *
+   * @return A promise that resolves when the message is dismissed.
+   */
   const unsupported = () => vscode.window.showWarningMessage('Kill My Port works on Linux only, such as in GitHub Codespaces or a dev container.');
-  const register = (id: string, handler: (...args: never[]) => unknown) =>
+  /**
+   * Registers a command, or a warning in its place on unsupported platforms.
+   *
+   * @param id The command ID from package.json.
+   * @param handler The function to run when the command is used.
+   */
+  const register = (id: string, handler: (...args: never[]) => unknown) => {
     context.subscriptions.push(vscode.commands.registerCommand(id, supported ? handler : unsupported));
+  };
 
   register('killMyPort.refresh', () => model.refresh());
   register('killMyPort.showPanel', () => vscode.commands.executeCommand(`${VIEW_ID}.focus`));
@@ -68,15 +85,30 @@ export function activate(context: vscode.ExtensionContext): void {
 
   // --- Refresh loop: fast while the panel is visible, slow otherwise. ---
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * Schedules the next refresh, sooner while the panel is visible.
+   */
   const schedule = () => {
     clearTimeout(timer);
     const seconds = readSettings().refreshSeconds * (view.visible ? 1 : HIDDEN_SLOWDOWN);
     timer = setTimeout(() => void model.refresh().finally(schedule), seconds * 1000);
   };
-  const refreshNow = () => void model.refresh().finally(schedule);
+  /**
+   * Refreshes immediately and schedules the one after it.
+   */
+  const refreshNow = () => {
+    void model.refresh().finally(schedule);
+  };
 
   context.subscriptions.push(
-    { dispose: () => clearTimeout(timer) },
+    {
+      /**
+       * Cancels the pending refresh.
+       */
+      dispose: () => {
+        clearTimeout(timer);
+      },
+    },
     view.onDidChangeVisibility((e) => (e.visible ? refreshNow() : schedule())),
     vscode.window.onDidOpenTerminal(refreshNow),
     vscode.window.onDidCloseTerminal(refreshNow),
@@ -90,6 +122,12 @@ export function activate(context: vscode.ExtensionContext): void {
 
   // --- Command helpers ---
 
+  /**
+   * Stops one app, asking first when the setting says so or the app uses several ports.
+   *
+   * @param entry The app to stop.
+   * @return A promise that resolves when the app has been stopped, refused or left alone.
+   */
   async function stopOne(entry: AppEntry): Promise<void> {
     if (!entry.verdict.allowed) {
       void vscode.window.showWarningMessage(`Kill My Port will not stop ${describe(entry.app)}: ${entry.verdict.reason}.`);
@@ -112,6 +150,11 @@ export function activate(context: vscode.ExtensionContext): void {
     report([{ entry, result }]);
   }
 
+  /**
+   * Lets the user pick an app from a list and stops it.
+   *
+   * @return A promise that resolves when the picker is closed or the app has been stopped.
+   */
   async function pickAndStop(): Promise<void> {
     await model.refresh();
     const items = model.stoppable.map((entry) => ({
@@ -135,6 +178,11 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   }
 
+  /**
+   * Stops every stoppable app after a confirmation that names each one.
+   *
+   * @return A promise that resolves when the apps have been stopped or the user declined.
+   */
   async function stopAll(): Promise<void> {
     await model.refresh();
     const entries = model.stoppable;
@@ -155,6 +203,12 @@ export function activate(context: vscode.ExtensionContext): void {
     report(results);
   }
 
+  /**
+   * Finds the port a menu command should act on, asking when an app has several.
+   *
+   * @param node The row the command was used on.
+   * @return The port, or undefined when there is none or the user cancelled.
+   */
   async function pickPort(node?: Node): Promise<number | undefined> {
     if (node?.kind !== 'app') {
       return undefined;
@@ -170,6 +224,11 @@ export function activate(context: vscode.ExtensionContext): void {
     return picked?.port;
   }
 
+  /**
+   * Tells the user how each stop went, with a link to the log for failures.
+   *
+   * @param results Each app with what happened when it was stopped.
+   */
   function report(results: { entry: AppEntry; result: StopResult }[]): void {
     const failures = results.filter((r) => !r.result.ok);
     if (failures.length === 0) {
@@ -199,6 +258,9 @@ export function activate(context: vscode.ExtensionContext): void {
   }
 }
 
+/**
+ * Called when the extension shuts down. Everything is disposed through `context.subscriptions`.
+ */
 export function deactivate(): void {
   // Everything is disposed through context.subscriptions.
 }

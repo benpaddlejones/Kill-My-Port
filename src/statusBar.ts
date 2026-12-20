@@ -6,6 +6,11 @@ export class AppsStatusBar implements vscode.Disposable {
   private readonly item: vscode.StatusBarItem;
   private readonly subscription: vscode.Disposable;
 
+  /**
+   * Creates the status bar item and keeps it up to date with the model.
+   *
+   * @param model The model that holds the running apps.
+   */
   constructor(private readonly model: AppsModel) {
     this.item = vscode.window.createStatusBarItem('killMyPort.status', vscode.StatusBarAlignment.Left, 10);
     this.item.name = 'Kill My Port';
@@ -14,6 +19,9 @@ export class AppsStatusBar implements vscode.Disposable {
     this.update();
   }
 
+  /**
+   * Shows the number of running apps, or hides the item when there are none.
+   */
   private update(): void {
     const count = this.model.apps.filter((e) => e.app.linked).length;
     if (count === 0) {
@@ -26,6 +34,9 @@ export class AppsStatusBar implements vscode.Disposable {
     this.item.show();
   }
 
+  /**
+   * Stops listening to the model and removes the status bar item.
+   */
   dispose(): void {
     this.subscription.dispose();
     this.item.dispose();

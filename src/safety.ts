@@ -16,9 +16,21 @@ export interface SafetyContext {
 }
 
 const allow: Verdict = { allowed: true };
+
+/**
+ * Builds a refusal.
+ *
+ * @param reason Why the process must not be stopped.
+ * @return A verdict that is not allowed.
+ */
 const refuse = (reason: string): Verdict => ({ allowed: false, reason });
 
-/** Processes that must never be signalled: process 1, the extension host and all of its parents. */
+/**
+ * Lists the processes that must never be signalled: process 1, the extension host and all of its parents.
+ *
+ * @param ctx The safety context.
+ * @return The protected process IDs.
+ */
 export function protectedPids(ctx: SafetyContext): Set<number> {
   const set = ancestorsOf(ctx.snapshot, ctx.selfPid);
   set.add(ctx.selfPid);
@@ -28,8 +40,12 @@ export function protectedPids(ctx: SafetyContext): Set<number> {
 }
 
 /**
- * Rules that apply to every single process before it is signalled:
- * 3 (never our own ancestors), 5 (same PID and start time) and 6 (owned by this user).
+ * Applies the rules that cover every process before it is signalled: never our own ancestors (3), same PID and start time (5), and owned by this user (6).
+ *
+ * @param target The process and its start time as first seen.
+ * @param ctx The safety context.
+ * @param protectedSet The protected process IDs; computed when omitted.
+ * @return Allowed, or refused with a reason.
  */
 export function checkProcess(target: ProcessIdentity, ctx: SafetyContext, protectedSet = protectedPids(ctx)): Verdict {
   if (!Number.isInteger(target.pid) || target.pid <= 1) {
@@ -51,7 +67,15 @@ export function checkProcess(target: ProcessIdentity, ctx: SafetyContext, protec
   return allow;
 }
 
-/** All six rules, plus protected ports, applied to an app root. */
+/**
+ * Applies all six rules, and protected ports, to an app root.
+ *
+ * The rules are an allowlist: anything that cannot be proven to come from one of the user's terminals is refused.
+ *
+ * @param root The app root and its start time as first seen.
+ * @param ctx The safety context.
+ * @return Allowed, or refused with a reason.
+ */
 export function checkApp(root: ProcessIdentity, ctx: SafetyContext): Verdict {
   const protectedSet = protectedPids(ctx);
   const basic = checkProcess(root, ctx, protectedSet);
