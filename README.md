@@ -94,8 +94,8 @@ npm run package   # build kill-my-port-<version>.vsix
 
 Press <kbd>F5</kbd> to open an Extension Development Host. The safety logic lives in `src/scanner.ts`, `src/ownership.ts`, `src/safety.ts` and `src/stopper.ts`, which do not import `vscode` and are tested with Node's built-in test runner.
 
-To release: update `version` in `package.json` and `CHANGELOG.md`, run `npm run package`, then publish with `npx vsce publish` (set the `VSCE_PAT` environment variable to a Marketplace token first).
+To release: update `version` in `package.json` and `CHANGELOG.md`, run `npm run package`, then upload the `.vsix` at [marketplace.visualstudio.com/manage/publishers/benpaddlejones](https://marketplace.visualstudio.com/manage/publishers/benpaddlejones). CI also builds the `.vsix` on every push to `main`; download it from the run's artifacts.
 
 ## License
 
-No license has been chosen yet. Until one is added, all rights are reserved.
+[MIT](LICENSE)
