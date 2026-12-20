@@ -43,7 +43,15 @@
   ],
   "capabilities": {
     "untrustedWorkspaces": {
-      "supported": true
+      "supported": "limited",
+      "description": "Settings from a workspace are ignored. Kill My Port only reads your user and machine settings, and it never runs code from the workspace.",
+      "restrictedConfigurations": [
+        "killMyPort.refreshSeconds",
+        "killMyPort.gracePeriodSeconds",
+        "killMyPort.confirmBeforeStop",
+        "killMyPort.protectedPorts",
+        "killMyPort.showOtherListeners"
+      ]
     },
     "virtualWorkspaces": false
   },
@@ -207,19 +215,22 @@
           "default": 3,
           "minimum": 1,
           "maximum": 60,
-          "markdownDescription": "How often, in seconds, the **Running Apps** panel updates while it is visible."
+          "markdownDescription": "How often, in seconds, the **Running Apps** panel updates while it is visible.",
+          "scope": "machine"
         },
         "killMyPort.gracePeriodSeconds": {
           "type": "number",
           "default": 3,
           "minimum": 0,
           "maximum": 30,
-          "markdownDescription": "How long, in seconds, to wait after asking an app to stop (`SIGTERM`) before forcing it (`SIGKILL`)."
+          "markdownDescription": "How long, in seconds, to wait after asking an app to stop (`SIGTERM`) before forcing it (`SIGKILL`).",
+          "scope": "machine"
         },
         "killMyPort.confirmBeforeStop": {
           "type": "boolean",
           "default": false,
-          "description": "Ask for confirmation before stopping a single app."
+          "description": "Ask for confirmation before stopping a single app.",
+          "scope": "machine"
         },
         "killMyPort.protectedPorts": {
           "type": "array",
@@ -230,12 +241,14 @@
             "maximum": 65535
           },
           "uniqueItems": true,
-          "description": "Ports that never get a Stop button."
+          "description": "Ports that never get a Stop button.",
+          "scope": "machine"
         },
         "killMyPort.showOtherListeners": {
           "type": "boolean",
           "default": false,
-          "markdownDescription": "Also list ports used by VS Code itself, other extensions, the system, containers and other users under **Not linked to a terminal**. These never get a Stop button."
+          "markdownDescription": "Also list ports used by VS Code itself, other extensions, the system, containers and other users under **Not linked to a terminal**. These never get a Stop button.",
+          "scope": "machine"
         }
       }
     }

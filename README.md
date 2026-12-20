@@ -75,9 +75,9 @@ Linux only: it reads `/proc` directly, so `lsof` and `ss` are not needed. The ex
 - Docker containers cannot be stopped from the panel.
 - Apps whose terminal has been closed cannot be stopped from the panel.
 
-## Privacy
+## Privacy and security
 
-Kill My Port collects no telemetry and makes no network requests. It only reads `/proc` and sends signals to the processes you choose to stop.
+Kill My Port collects no telemetry and makes no network requests. It only reads `/proc` and sends signals to the processes you choose to stop. It never starts programs, has no runtime dependencies, and ignores settings from a repository's `.vscode/settings.json`. See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## Feedback and issues
 

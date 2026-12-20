@@ -42,10 +42,37 @@ export default tseslint.config(
     },
   },
   {
+    // The extension never starts programs or uses the network; keep it that way.
+    files: ['src/**/*.ts'],
+    rules: {
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['child_process', 'node:child_process', 'worker_threads', 'node:worker_threads', 'vm', 'node:vm'], message: 'Kill My Port must not start programs or run code.' },
+            { group: ['net', 'node:net', 'http', 'node:http', 'https', 'node:https', 'dgram', 'node:dgram', 'tls', 'node:tls', 'dns', 'node:dns'], message: 'Kill My Port must not use the network.' },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // The safety logic must stay testable without an editor.
     files: ['src/scanner.ts', 'src/ownership.ts', 'src/safety.ts', 'src/stopper.ts', 'src/types.ts'],
     rules: {
-      'no-restricted-imports': ['error', { paths: [{ name: 'vscode', message: 'Keep this module free of VS Code imports so it can be unit tested.' }] }],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'vscode', message: 'Keep this module free of VS Code imports so it can be unit tested.' }],
+          patterns: [
+            { group: ['child_process', 'node:child_process', 'worker_threads', 'node:worker_threads', 'vm', 'node:vm'], message: 'Kill My Port must not start programs or run code.' },
+            { group: ['net', 'node:net', 'http', 'node:http', 'https', 'node:https', 'dgram', 'node:dgram', 'tls', 'node:tls', 'dns', 'node:dns'], message: 'Kill My Port must not use the network.' },
+          ],
+        },
+      ],
     },
   },
 );

@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import type { AppEntry, AppsModel } from './appsModel';
 import { commandLabel } from './ownership';
+import { sanitizeForCodeBlock } from './text';
 
 export type Node = { kind: 'app'; entry: AppEntry } | { kind: 'unlinked'; entries: AppEntry[] };
 
@@ -86,14 +87,17 @@ function appItem(entry: AppEntry): vscode.TreeItem {
   const command = app.root ? commandLabel(app.root) : 'owner not visible';
   item.description = app.terminal ? `${command}  (terminal: ${app.terminal.name})` : app.root ? `${command}  (pid ${app.root.pid})` : command;
 
+  // Process data is untrusted: no HTML, no command links, and only plain text from other programs.
   const tooltip = new vscode.MarkdownString(undefined, true);
+  tooltip.isTrusted = false;
+  tooltip.supportHtml = false;
   tooltip.appendMarkdown(`**Ports:** ${app.ports.join(', ')}\n\n`);
   if (app.root) {
     tooltip.appendMarkdown(`**Process:** ${app.root.pid}\n\n`);
-    tooltip.appendCodeblock(app.root.cmdline.join(' ') || app.root.comm, 'shell');
+    tooltip.appendCodeblock(sanitizeForCodeBlock(app.root.cmdline.join(' ') || app.root.comm), 'shell');
   }
   if (app.terminal) {
-    tooltip.appendMarkdown(`**Terminal:** ${app.terminal.name}\n\n`);
+    tooltip.appendMarkdown('**Terminal:** ').appendText(app.terminal.name).appendMarkdown('\n\n');
   }
   if (verdict.allowed) {
     if (app.ports.length > 1) {

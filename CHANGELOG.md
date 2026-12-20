@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Status bar count of running apps, and a count badge on the activity bar icon.
 - **Not linked to a terminal** group for your own apps that cannot be traced to an open terminal; these have no Stop button. Ports used by VS Code, the system, containers and other users are hidden unless `killMyPort.showOtherListeners` is on.
 - Six safety rules that refuse to stop VS Code, terminal shells, process 1, other users' processes and reused process IDs.
+- Security: tooltips escape text from running programs; settings apply only from user and machine settings, never from a repository; lint fails the build if the code starts programs or uses the network.
 - Settings: `killMyPort.refreshSeconds`, `killMyPort.gracePeriodSeconds`, `killMyPort.confirmBeforeStop`, `killMyPort.protectedPorts`, `killMyPort.showOtherListeners`.
 
 [Unreleased]: https://github.com/benpaddlejones/Kill-My-Port/compare/v1.0.0...HEAD
