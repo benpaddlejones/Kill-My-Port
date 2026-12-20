@@ -1,0 +1,211 @@
+import type { App, ProcessInfo, Snapshot, TerminalRef } from './types';
+
+const SHELLS = new Set(['bash', 'sh', 'dash', 'zsh', 'fish', 'ksh', 'mksh', 'tcsh', 'csh', 'ash', 'pwsh', 'nu', 'xonsh', 'elvish']);
+
+/** Maximum parent-walk length; guards against cycles in a torn snapshot. */
+const MAX_DEPTH = 256;
+
+function basename(path: string): string {
+  const i = path.lastIndexOf('/');
+  return i >= 0 ? path.slice(i + 1) : path;
+}
+
+/** True when the process is an interactive shell such as bash or zsh. */
+export function isShell(proc: ProcessInfo): boolean {
+  const argv0 = basename(proc.cmdline[0] ?? '').replace(/^-/, '');
+  return SHELLS.has(argv0) || SHELLS.has(proc.comm.replace(/^-/, ''));
+}
+
+/** A readable command line for display. */
+export function commandLabel(proc: ProcessInfo): string {
+  if (proc.cmdline.length === 0) {
+    return `[${proc.comm}]`;
+  }
+  const [first, ...rest] = proc.cmdline;
+  return [basename(first), ...rest].join(' ');
+}
+
+export interface AppRoot {
+  terminal: TerminalRef;
+  rootPid: number;
+  rootIsTerminalProcess: boolean;
+}
+
+/**
+ * Walks up the parents of `pid` until it reaches a terminal's process.
+ * Returns the app root: the process directly below the terminal's shell, or the terminal process
+ * itself when that process is not a shell (for example a task that runs the app directly).
+ * Returns undefined when the walk never reaches a terminal, or when `pid` is the shell itself.
+ */
+export function findAppRoot(snapshot: Snapshot, pid: number, terminalsByPid: Map<number, TerminalRef>): AppRoot | undefined {
+  let child: number | undefined;
+  let cur = pid;
+  const seen = new Set<number>();
+  for (let depth = 0; depth < MAX_DEPTH && cur > 0 && !seen.has(cur); depth++) {
+    seen.add(cur);
+    const proc = snapshot.processes.get(cur);
+    if (!proc) {
+      return undefined;
+    }
+    const terminal = terminalsByPid.get(cur);
+    if (terminal) {
+      if (!isShell(proc)) {
+        return { terminal, rootPid: cur, rootIsTerminalProcess: true };
+      }
+      if (child === undefined) {
+        return undefined; // never treat the shell itself as an app
+      }
+      return { terminal, rootPid: child, rootIsTerminalProcess: false };
+    }
+    child = cur;
+    cur = proc.ppid;
+  }
+  return undefined;
+}
+
+/** Every process below `pid` (not including it), parents before children. */
+export function descendantsOf(snapshot: Snapshot, pid: number): number[] {
+  const children = new Map<number, number[]>();
+  for (const p of snapshot.processes.values()) {
+    const list = children.get(p.ppid) ?? [];
+    list.push(p.pid);
+    children.set(p.ppid, list);
+  }
+  const result: number[] = [];
+  const queue = [...(children.get(pid) ?? [])];
+  const seen = new Set<number>([pid]);
+  while (queue.length > 0) {
+    const next = queue.shift()!;
+    if (seen.has(next)) {
+      continue;
+    }
+    seen.add(next);
+    result.push(next);
+    queue.push(...(children.get(next) ?? []));
+  }
+  return result;
+}
+
+/** `pid` and all of its parents, up to and including process 1. */
+export function ancestorsOf(snapshot: Snapshot, pid: number): Set<number> {
+  const result = new Set<number>();
+  let cur = pid;
+  for (let depth = 0; depth < MAX_DEPTH && cur > 0 && !result.has(cur); depth++) {
+    result.add(cur);
+    const proc = snapshot.processes.get(cur);
+    if (!proc) {
+      break;
+    }
+    cur = proc.ppid;
+  }
+  return result;
+}
+
+/** Of several processes sharing a socket, picks the one whose parent is not in the set (the master). */
+function topmost(snapshot: Snapshot, pids: number[]): number {
+  const set = new Set(pids);
+  return pids.find((p) => !set.has(snapshot.processes.get(p)?.ppid ?? -1)) ?? pids[0];
+}
+
+/**
+ * Groups listening sockets into apps. Linked apps trace back to a terminal; everything else
+ * (closed terminals, tmux, containers, other users) is returned with `linked: false`.
+ */
+export function findApps(snapshot: Snapshot, terminals: TerminalRef[]): App[] {
+  const terminalsByPid = new Map(terminals.map((t) => [t.pid, t]));
+  const apps = new Map<string, App>();
+
+  const add = (key: string, init: () => App, port: number, pids: number[]) => {
+    let app = apps.get(key);
+    if (!app) {
+      app = init();
+      apps.set(key, app);
+    }
+    if (!app.ports.includes(port)) {
+      app.ports.push(port);
+    }
+    for (const p of pids) {
+      if (!app.listenerPids.includes(p)) {
+        app.listenerPids.push(p);
+      }
+    }
+  };
+
+  for (const listener of snapshot.listeners) {
+    if (listener.pids.length === 0) {
+      const key = `port:${listener.port}`;
+      add(key, () => ({ key, rootIsTerminalProcess: false, ports: [], listenerPids: [], linked: false }), listener.port, []);
+      continue;
+    }
+
+    let owner: AppRoot | undefined;
+    for (const pid of listener.pids) {
+      owner = findAppRoot(snapshot, pid, terminalsByPid);
+      if (owner) {
+        break;
+      }
+    }
+
+    const rootPid = owner ? owner.rootPid : topmost(snapshot, listener.pids);
+    const root = snapshot.processes.get(rootPid);
+    if (!root) {
+      continue;
+    }
+    const key = `${root.pid}:${root.startTime}`;
+    add(
+      key,
+      () => ({
+        key,
+        root,
+        terminal: owner?.terminal,
+        rootIsTerminalProcess: owner?.rootIsTerminalProcess ?? false,
+        ports: [],
+        listenerPids: [],
+        linked: owner !== undefined,
+      }),
+      listener.port,
+      listener.pids,
+    );
+  }
+
+  const result = [...apps.values()];
+  for (const app of result) {
+    app.ports.sort((a, b) => a - b);
+    app.listenerPids.sort((a, b) => a - b);
+  }
+  return result.sort((a, b) => a.ports[0] - b.ports[0]);
+}
+
+/**
+ * The top of VS Code's own process tree: climb from the extension host while the parent is
+ * owned by the same user and is not process 1. In Codespaces this is the shell that started
+ * the VS Code server; terminals, the extension host and other extensions all live below it.
+ */
+export function vscodeRootPid(snapshot: Snapshot, selfPid: number): number {
+  let cur = selfPid;
+  const self = snapshot.processes.get(selfPid);
+  for (let depth = 0; depth < MAX_DEPTH; depth++) {
+    const proc = snapshot.processes.get(cur);
+    const parent = proc ? snapshot.processes.get(proc.ppid) : undefined;
+    if (!proc || !parent || parent.pid <= 1 || parent.uid !== self?.uid) {
+      return cur;
+    }
+    cur = parent.pid;
+  }
+  return cur;
+}
+
+export type UnlinkedKind = 'leftover' | 'vscode' | 'other';
+
+/**
+ * Why an unlinked app is unlinked:
+ * - `leftover`: yours, outside VS Code, such as an app whose terminal closed or one in tmux
+ * - `vscode`: part of VS Code itself or another extension
+ * - `other`: owned by root, another user or a container, so its process is not visible
+ */
+export function classifyUnlinked(app: App, snapshot: Snapshot, vscodeRoot: number, uid: number): UnlinkedKind {
+  if (!app.root || app.root.uid !== uid) {
+    return 'other';
+  }
+  return ancestorsOf(snapshot, app.root.pid).has(vscodeRoot) ? 'vscode' : 'leftover';
+}

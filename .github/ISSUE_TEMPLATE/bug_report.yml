@@ -1,0 +1,53 @@
+name: Bug report
+description: Something did not work, or an app was stopped that should not have been.
+labels: ["bug"]
+assignees: ["benpaddlejones"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. If Kill My Port stopped something it should not have (VS Code, a terminal, or another user's process), please say so in the first box: that is treated as the most serious kind of bug.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `npm run dev` in a terminal
+        2. Click Stop on the :3000 row
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where are you running VS Code?
+      options:
+        - GitHub Codespaces
+        - Dev container (local Docker)
+        - WSL
+        - Remote SSH
+        - Local Linux
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Kill My Port version and VS Code version (Help → About).
+      placeholder: Kill My Port 1.0.0, VS Code 1.96.0
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log output
+      description: Output panel → choose "Kill My Port" in the drop-down, then paste the relevant lines.
+      render: text

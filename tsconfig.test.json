@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "out",
+    "types": ["node"],
+    "noEmit": false
+  },
+  "include": ["test"]
+}

@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to Kill My Port are recorded here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-20
+
+### Added
+
+- **Running Apps** panel listing the apps started from your terminals and the ports they use.
+- **Stop** button that stops an app and everything it started, leaving the terminal open.
+- **Open in Browser**, **Show Terminal** and **Copy Port** on right-click. Open in Browser uses the forwarded URL in Codespaces.
+- **Stop App on Port…** and **Stop All My Apps** commands. Stop All asks for confirmation and names each app.
+- Status bar count of running apps, and a count badge on the activity bar icon.
+- **Not linked to a terminal** group for your own apps that cannot be traced to an open terminal; these have no Stop button. Ports used by VS Code, the system, containers and other users are hidden unless `killMyPort.showOtherListeners` is on.
+- Six safety rules that refuse to stop VS Code, terminal shells, process 1, other users' processes and reused process IDs.
+- Settings: `killMyPort.refreshSeconds`, `killMyPort.gracePeriodSeconds`, `killMyPort.confirmBeforeStop`, `killMyPort.protectedPorts`, `killMyPort.showOtherListeners`.
+
+[Unreleased]: https://github.com/benpaddlejones/Kill-My-Port/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/benpaddlejones/Kill-My-Port/releases/tag/v1.0.0

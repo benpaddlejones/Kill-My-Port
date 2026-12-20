@@ -1,0 +1,262 @@
+{
+  "name": "kill-my-port",
+  "displayName": "Kill My Port",
+  "description": "See the apps you started from a VS Code terminal, the ports they use, and stop any of them in one click. Built for GitHub Codespaces.",
+  "version": "1.0.0",
+  "publisher": "benpaddlejones",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/benpaddlejones/Kill-My-Port.git"
+  },
+  "bugs": {
+    "url": "https://github.com/benpaddlejones/Kill-My-Port/issues"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "port",
+    "kill",
+    "kill port",
+    "port killer",
+    "process",
+    "codespaces",
+    "devcontainer",
+    "terminal",
+    "dev server",
+    "localhost",
+    "lsof",
+    "address already in use",
+    "EADDRINUSE"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "killMyPort",
+          "title": "Kill My Port",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "killMyPort": [
+        {
+          "id": "killMyPort.apps",
+          "name": "Running Apps",
+          "icon": "media/activity.svg",
+          "contextualTitle": "Kill My Port"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "killMyPort.apps",
+        "contents": "No apps from your terminals are listening on a port.\nStart one, for example `npm run dev`, and it will appear here.\n[Refresh](command:killMyPort.refresh)",
+        "when": "killMyPort.supported"
+      },
+      {
+        "view": "killMyPort.apps",
+        "contents": "Kill My Port works on Linux only, such as in GitHub Codespaces or a dev container.",
+        "when": "!killMyPort.supported"
+      }
+    ],
+    "commands": [
+      {
+        "command": "killMyPort.refresh",
+        "title": "Refresh",
+        "category": "Kill My Port",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "killMyPort.stopApp",
+        "title": "Stop App on Port…",
+        "category": "Kill My Port",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "killMyPort.stopAll",
+        "title": "Stop All My Apps",
+        "category": "Kill My Port",
+        "icon": "$(close-all)"
+      },
+      {
+        "command": "killMyPort.showPanel",
+        "title": "Show Running Apps",
+        "category": "Kill My Port"
+      },
+      {
+        "command": "killMyPort.stop",
+        "title": "Stop",
+        "category": "Kill My Port",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "killMyPort.openInBrowser",
+        "title": "Open in Browser",
+        "category": "Kill My Port",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "killMyPort.showTerminal",
+        "title": "Show Terminal",
+        "category": "Kill My Port",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "killMyPort.copyPort",
+        "title": "Copy Port",
+        "category": "Kill My Port",
+        "icon": "$(copy)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "killMyPort.refresh",
+          "when": "killMyPort.supported"
+        },
+        {
+          "command": "killMyPort.stopApp",
+          "when": "killMyPort.supported"
+        },
+        {
+          "command": "killMyPort.stopAll",
+          "when": "killMyPort.supported"
+        },
+        {
+          "command": "killMyPort.stop",
+          "when": "false"
+        },
+        {
+          "command": "killMyPort.openInBrowser",
+          "when": "false"
+        },
+        {
+          "command": "killMyPort.showTerminal",
+          "when": "false"
+        },
+        {
+          "command": "killMyPort.copyPort",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "killMyPort.stopAll",
+          "when": "view == killMyPort.apps && killMyPort.hasStoppableApps",
+          "group": "navigation@1"
+        },
+        {
+          "command": "killMyPort.refresh",
+          "when": "view == killMyPort.apps",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "killMyPort.stop",
+          "when": "view == killMyPort.apps && viewItem =~ /\\bcanStop\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "killMyPort.stop",
+          "when": "view == killMyPort.apps && viewItem =~ /\\bcanStop\\b/",
+          "group": "1_stop@1"
+        },
+        {
+          "command": "killMyPort.openInBrowser",
+          "when": "view == killMyPort.apps && viewItem =~ /\\bhasPort\\b/",
+          "group": "2_open@1"
+        },
+        {
+          "command": "killMyPort.showTerminal",
+          "when": "view == killMyPort.apps && viewItem =~ /\\bhasTerminal\\b/",
+          "group": "2_open@2"
+        },
+        {
+          "command": "killMyPort.copyPort",
+          "when": "view == killMyPort.apps && viewItem =~ /\\bhasPort\\b/",
+          "group": "3_copy@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Kill My Port",
+      "properties": {
+        "killMyPort.refreshSeconds": {
+          "type": "number",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 60,
+          "markdownDescription": "How often, in seconds, the **Running Apps** panel updates while it is visible."
+        },
+        "killMyPort.gracePeriodSeconds": {
+          "type": "number",
+          "default": 3,
+          "minimum": 0,
+          "maximum": 30,
+          "markdownDescription": "How long, in seconds, to wait after asking an app to stop (`SIGTERM`) before forcing it (`SIGKILL`)."
+        },
+        "killMyPort.confirmBeforeStop": {
+          "type": "boolean",
+          "default": false,
+          "description": "Ask for confirmation before stopping a single app."
+        },
+        "killMyPort.protectedPorts": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "uniqueItems": true,
+          "description": "Ports that never get a Stop button."
+        },
+        "killMyPort.showOtherListeners": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Also list ports used by VS Code itself, other extensions, the system, containers and other users under **Not linked to a terminal**. These never get a Stop button."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run check-types && node esbuild.mjs --production",
+    "compile": "npm run check-types && npm run lint && node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint src test",
+    "pretest": "tsc -p tsconfig.test.json",
+    "test": "node --test --test-reporter=spec \"out/test/**/*.test.js\"",
+    "package": "vsce package --no-dependencies --skip-license"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
+  },
+  "homepage": "https://github.com/benpaddlejones/Kill-My-Port#readme"
+}
