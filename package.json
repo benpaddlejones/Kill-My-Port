@@ -2,7 +2,7 @@
   "name": "kill-my-port",
   "displayName": "Kill My Port",
   "description": "See the apps you started from a VS Code terminal, the ports they use, and stop any of them in one click. Built for GitHub Codespaces.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "benpaddlejones",
   "license": "MIT",
   "icon": "media/icon.png",

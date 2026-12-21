@@ -42,7 +42,7 @@ body:
     attributes:
       label: Versions
       description: Kill My Port version and VS Code version (Help → About).
-      placeholder: Kill My Port 1.0.0, VS Code 1.96.0
+      placeholder: Kill My Port 1.0.1, VS Code 1.96.0
     validations:
       required: true
   - type: textarea
